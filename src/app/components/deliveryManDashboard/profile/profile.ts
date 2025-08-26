@@ -57,9 +57,9 @@ export class Profile implements OnInit, OnDestroy {
   successMessage = '';
 
   // Map related properties
-  private map: any; // ← غيري النوع من L.Map لـ any
-  private marker: any; // ← غيري النوع من L.Marker لـ any
-  private L: any; // ← إضافي متغير للـ Leaflet
+  private map: any;
+  private marker: any;
+  private L: any;
 
   private subscription = new Subscription();
 
@@ -91,39 +91,31 @@ export class Profile implements OnInit, OnDestroy {
     this.loadProfile();
   }
 
-  // ngAfterViewInit(): void {
-  //   // Initialize map only on browser side after view init
-  //   if (this.isBrowser) {
-  //     setTimeout(() => {
-  //       this.initializeMap();
-  //     }, 100);
-  //   }
-  // }
-
   private loadProfile(): void {
-  this.isLoading = true;
-  this.errorMessage = '';
+    this.isLoading = true;
+    this.errorMessage = '';
 
-  const profileSub = this.profileService.getProfile().subscribe({
-    next: (profile: DeliveryManProfile) => {
-      this.populateForm(profile);
-      this.isLoading = false;
+    const profileSub = this.profileService.getProfile().subscribe({
+      next: (profile: DeliveryManProfile) => {
+        this.populateForm(profile);
+        this.isLoading = false;
 
-      // ✅ هنا بقى نعمل الخريطة بعد ما الصفحة اتعملها Render
-      setTimeout(() => {
-        this.initializeMap();
-        this.updateMapLocation(profile.latitude, profile.longitude);
-      }, 0);
-    },
-    error: (error) => {
-      console.error('Error loading profile:', error);
-      this.errorMessage = 'Failed to load profile data. Please try again.';
-      this.isLoading = false;
-    },
-  });
+        // Initialize map after profile data is loaded
+        if (this.isBrowser) {
+          setTimeout(() => {
+            this.initializeMap();
+          }, 100);
+        }
+      },
+      error: (error) => {
+        console.error('Error loading profile:', error);
+        this.errorMessage = 'Failed to load profile data. Please try again.';
+        this.isLoading = false;
+      },
+    });
 
-  this.subscription.add(profileSub);
-}
+    this.subscription.add(profileSub);
+  }
 
   private populateForm(profile: DeliveryManProfile): void {
     this.currentLat = profile.latitude;
@@ -141,8 +133,15 @@ export class Profile implements OnInit, OnDestroy {
 
   private async initializeMap(): Promise<void> {
     try {
-      // Dynamic import للـ Leaflet
-      this.L = await import('leaflet');
+      // FIX: Use .default for dynamic import
+      const leafletModule = await import('leaflet');
+      this.L = leafletModule.default || leafletModule;
+
+      // Additional check to ensure Leaflet loaded properly
+      if (!this.L || !this.L.map) {
+        console.error('Leaflet failed to load properly');
+        return;
+      }
 
       // Defensive check in case container is missing
       const mapContainer = document.getElementById('profileMap');
@@ -151,19 +150,26 @@ export class Profile implements OnInit, OnDestroy {
         return;
       }
 
-      // إصلاح مشكلة الأيقونات
-      delete (this.L.Icon.Default.prototype as any)._getIconUrl;
-      this.L.Icon.Default.mergeOptions({
-        iconRetinaUrl:
-          'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-        iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-        shadowUrl:
-          'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-        iconSize: [25, 41],
-        iconAnchor: [12, 41],
-        popupAnchor: [1, -34],
-        shadowSize: [41, 41],
-      });
+      // Clear any existing map instance
+      if (mapContainer && (mapContainer as any)._leaflet_id) {
+        (mapContainer as any)._leaflet_id = null;
+      }
+
+      // Fix icon paths for production
+      if (this.L.Icon && this.L.Icon.Default) {
+        delete (this.L.Icon.Default.prototype as any)._getIconUrl;
+        this.L.Icon.Default.mergeOptions({
+          iconRetinaUrl:
+            'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+          iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+          shadowUrl:
+            'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+          iconSize: [25, 41],
+          iconAnchor: [12, 41],
+          popupAnchor: [1, -34],
+          shadowSize: [41, 41],
+        });
+      }
 
       // Initialize map
       this.map = this.L.map('profileMap').setView(
@@ -183,8 +189,8 @@ export class Profile implements OnInit, OnDestroy {
       }).addTo(this.map);
 
       // Initially disable dragging unless editing location
-      if (!this.isEditingLocation) {
-        this.marker.dragging?.disable();
+      if (!this.isEditingLocation && this.marker.dragging) {
+        this.marker.dragging.disable();
       }
 
       // Handle marker drag end event
@@ -199,13 +205,16 @@ export class Profile implements OnInit, OnDestroy {
           this.updateCoordinates(e.latlng.lat, e.latlng.lng);
         }
       });
+
+      console.log('Map initialized successfully');
+      
     } catch (error) {
       console.error('Error initializing map:', error);
+      this.errorMessage = 'Failed to initialize map. Please refresh the page.';
     }
   }
 
   // Validation Methods
-
   validateUserName(): void {
     const value = this.formData.userName;
     if (!value || value.length < 2) {
@@ -225,7 +234,6 @@ export class Profile implements OnInit, OnDestroy {
       this.isValidEmail = false;
       this.emailError = 'Email is required';
     } else {
-      // Fixed regex: removed extra escape for '.'
       const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
       if (!emailPattern.test(value)) {
         this.isValidEmail = false;
@@ -270,12 +278,12 @@ export class Profile implements OnInit, OnDestroy {
 
   updateLocationMode(): void {
     this.isEditingLocation = !this.isEditingLocation;
-    if (this.marker) {
+    if (this.marker && this.marker.dragging) {
       if (this.isEditingLocation) {
-        this.marker.dragging?.enable();
+        this.marker.dragging.enable();
         this.successMessage = 'Click on map or drag marker to update location';
       } else {
-        this.marker.dragging?.disable();
+        this.marker.dragging.disable();
         this.successMessage = '';
       }
     }
@@ -347,7 +355,9 @@ export class Profile implements OnInit, OnDestroy {
             this.successMessage = 'Profile updated successfully!';
             this.isUpdating = false;
             this.isEditingLocation = false;
-            this.marker?.dragging?.disable();
+            if (this.marker && this.marker.dragging) {
+              this.marker.dragging.disable();
+            }
           },
           error: (error) => {
             console.error('Update error:', error);
@@ -368,13 +378,21 @@ export class Profile implements OnInit, OnDestroy {
     Object.keys(this.formTouched).forEach((key) => {
       this.formTouched[key as keyof typeof this.formTouched] = false;
     });
-    this.marker?.dragging?.disable();
+    if (this.marker && this.marker.dragging) {
+      this.marker.dragging.disable();
+    }
   }
 
   ngOnDestroy(): void {
     this.subscription.unsubscribe();
     if (this.map) {
-      this.map.remove();
+      try {
+        this.map.remove();
+        this.map = null;
+        this.marker = null;
+      } catch (error) {
+        console.error('Error destroying map:', error);
+      }
     }
   }
 }

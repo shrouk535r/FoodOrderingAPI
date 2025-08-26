@@ -204,19 +204,40 @@ UpdateAddress(){
   })
 }
 
- private async initializeMap(): Promise<void> {
-    try {
-      // Dynamic import للـ Leaflet
-      this.L = await import('leaflet');
+private async initializeMap(): Promise<void> {
+  try {
+    // FIX: Properly import Leaflet with .default
+    const leafletModule = await import('leaflet');
+    this.L = leafletModule.default || leafletModule;
 
-      // Defensive check in case container is missing
-      const mapContainer = document.getElementById('profileMap');
-      if (!mapContainer) {
-        console.error('Map container element not found: profileMap');
-        return;
-      }
+    // Additional safety check
+    if (!this.L || !this.L.map) {
+      console.error('Leaflet failed to load properly');
+      return;
+    }
 
-      // إصلاح مشكلة الأيقونات
+    // Defensive check in case container is missing
+    const mapContainer = document.getElementById('profileMap');
+    if (!mapContainer) {
+      console.error('Map container element not found: profileMap');
+      return;
+    }
+
+    // Clear any existing leaflet instance
+    if ((mapContainer as any)._leaflet_id) {
+      (mapContainer as any)._leaflet_id = null;
+    }
+
+    // Check if selectedAddress exists and has valid coordinates
+    if (!this.selectedAddress || 
+        this.selectedAddress.latitude == null || 
+        this.selectedAddress.longitude == null) {
+      console.error('Invalid selectedAddress coordinates');
+      return;
+    }
+
+    // Fix icon paths issue for production
+    if (this.L.Icon && this.L.Icon.Default) {
       delete (this.L.Icon.Default.prototype as any)._getIconUrl;
       this.L.Icon.Default.mergeOptions({
         iconRetinaUrl:
@@ -229,46 +250,60 @@ UpdateAddress(){
         popupAnchor: [1, -34],
         shadowSize: [41, 41],
       });
-
-      // Initialize map
-      this.map = this.L.map('profileMap').setView(
-        [this.selectedAddress?.latitude, this.selectedAddress?.longitude],
-        13
-      );
-      
-
-      // Add tile layer
-      this.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '© OpenStreetMap contributors',
-      }).addTo(this.map);
-
-      // Add marker
-      this.marker = this.L.marker([this.selectedAddress?.latitude, this.selectedAddress?.longitude], {
-        draggable: true,
-      }).addTo(this.map);
-
-      // Initially disable dragging unless editing location
-      if (!this.isEditingLocation) {
-        this.marker.dragging?.disable();
-      }
-      await this.updateCoordinates(this.selectedAddress.latitude, this.selectedAddress.longitude);
-      // Handle marker drag end event
-      this.marker.on('dragend', async (e: any) => {
-        const position = e.target.getLatLng();
-        await this.updateCoordinates(position.lat, position.lng);
-      });
-
-      // Map click event (update only if editing mode enabled)
-      this.map.on('click', async (e: any) => {
-        if (this.isEditingLocation) {
-          await this.updateCoordinates(e.latlng.lat, e.latlng.lng);
-        }
-      });
-    } catch (error) {
-      console.error('Error initializing map:', error);
     }
+
+    // Initialize map
+    this.map = this.L.map('profileMap').setView(
+      [this.selectedAddress.latitude, this.selectedAddress.longitude],
+      13
+    );
+
+    // Add tile layer
+    this.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap contributors',
+    }).addTo(this.map);
+
+    // Add marker
+    this.marker = this.L.marker([
+      this.selectedAddress.latitude, 
+      this.selectedAddress.longitude
+    ], {
+      draggable: true,
+    }).addTo(this.map);
+
+    // Initially disable dragging unless editing location
+    if (!this.isEditingLocation && this.marker.dragging) {
+      this.marker.dragging.disable();
+    }
+
+    // Update coordinates initially
+    await this.updateCoordinates(
+      this.selectedAddress.latitude, 
+      this.selectedAddress.longitude
+    );
+
+    // Handle marker drag end event
+    this.marker.on('dragend', async (e: any) => {
+      const position = e.target.getLatLng();
+      await this.updateCoordinates(position.lat, position.lng);
+    });
+
+    // Map click event (update only if editing mode enabled)
+    this.map.on('click', async (e: any) => {
+      if (this.isEditingLocation) {
+        await this.updateCoordinates(e.latlng.lat, e.latlng.lng);
+      }
+    });
+
+    console.log('Map initialized successfully');
+    
+  } catch (error) {
+    console.error('Error initializing map:', error);
+    // Optionally show user-friendly error message
+    // this.errorMessage = 'Failed to load map. Please refresh the page.';
   }
+}
   private updateMapLocation(lat: number, lng: number): void {
     if (this.map && this.marker) {
       this.map.setView([lat, lng]);
