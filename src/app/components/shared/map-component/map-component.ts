@@ -45,7 +45,7 @@ export class MapComponent {
           }).addTo(this.map);
 
            const geocoderModule = await import('leaflet-control-geocoder');
-          const geocoder = (L.Control as any).geocoder({
+          const geocoder = (L.Control as any).Geocoder({
             defaultMarkGeocode: false
           });
 
