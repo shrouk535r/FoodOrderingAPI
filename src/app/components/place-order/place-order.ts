@@ -1,7 +1,7 @@
 import { CommonModule, NgClass } from '@angular/common';
 import { Component } from '@angular/core';
 import { ShoppingCart } from '../../services/shoppingCart/shopping-cart';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 // import { NgModel } from '@angular/forms';
 
 @Component({
@@ -15,7 +15,8 @@ export class PlaceOrder {
   private sessionId=''
   constructor(
   private cartservices:ShoppingCart,
-  private route: ActivatedRoute
+  private route: ActivatedRoute,
+  private router: Router
   ){}
   isOrderSuccess:boolean=false;
   async ngOnInit(): Promise<void> {
@@ -48,6 +49,9 @@ async TryAgain(){
     catch(err){
       console.log("error in place order"+err);
     }
+}
+goHome(){
+  this.router.navigate(['/']);
 }
  PlaceOrder(sessionId:string):Promise<boolean>{
   return new Promise((resolve,reject) =>{

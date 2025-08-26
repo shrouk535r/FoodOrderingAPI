@@ -97,8 +97,8 @@ export class MenuManagement implements OnInit {
         0,
         [Validators.required, Validators.min(0), Validators.max(100)],
       ],
-      startDate: ['', Validators.required],
-      endDate: ['', Validators.required],
+      // startDate: ['', Validators.required],
+      // endDate: ['', Validators.required],
     });
 
     this.promoCodeForm = this.fb.group({
@@ -470,8 +470,8 @@ export class MenuManagement implements OnInit {
       itemID: formValue.itemID,
       itemName: formValue.itemName,
       percentage: formValue.percentage,
-      startDate: formValue.startDate,
-      endDate: formValue.endDate,
+      startDate: "2025-08-06",
+      endDate: "2028-08-06",
     };
     console.log('Discountdto', dto);
 

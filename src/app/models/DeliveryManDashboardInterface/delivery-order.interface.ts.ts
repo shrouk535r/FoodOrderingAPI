@@ -17,9 +17,9 @@ export interface DeliveryOrderDTO {
   restaurantAddress: string;
   restaurantPhone?: string;
   items: OrderItemDto[];
-  orderDate: string;
+  orderDate: string; // أو Date لو هتعمل parsing
   totalPrice: number;
-  status?: OrderStatus;
+  status: OrderStatus; // ✅ بقت إجبارية
   deliveredAt?: string;
 }
 

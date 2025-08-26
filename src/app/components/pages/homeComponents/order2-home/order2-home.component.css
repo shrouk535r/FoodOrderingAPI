@@ -21,3 +21,8 @@
 .show-scroll {
   bottom: 3rem;
 }
+@media screen and (max-width: 480px) {
+  .scrollup {
+    right: 1.5em;
+  }
+}

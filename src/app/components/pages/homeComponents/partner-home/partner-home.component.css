@@ -213,6 +213,10 @@
     position: relative;
     top: 0;
   }
+  .partner-card--dark,
+  .partner-card--yellow {
+    background-image: none;
+  }
 }
 
 @media screen and (max-width: 480px) {
@@ -223,6 +227,10 @@
   .partner-card--dark,
   .partner-card--yellow {
     background-size: 35%;
+  }
+  .partner-card--dark,
+  .partner-card--yellow {
+    background-image: none;
   }
 }
 
