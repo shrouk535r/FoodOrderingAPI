@@ -31,7 +31,7 @@ export class RestaurantApply implements OnInit {
   private http = inject(HttpClient);
   private router = inject(Router);
   private fb = inject(FormBuilder);
-  private baseUrl = 'http://prestoordering.somee.com/api/restaurant';
+  private baseUrl = 'https://prestoordering.somee.com/api/restaurant';
   constructor(
       @Inject(PLATFORM_ID) private platformId: Object
   ){}

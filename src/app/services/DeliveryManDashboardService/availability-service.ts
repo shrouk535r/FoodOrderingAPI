@@ -8,7 +8,7 @@ import { catchError } from 'rxjs/operators';
   providedIn: 'root',
 })
 export class AvailabilityService {
-  private apiUrl = 'http://prestoordering.somee.com/api/DeliveryMan/availability';
+  private apiUrl = 'https://prestoordering.somee.com/api/DeliveryMan/availability';
 
   private loginInfo = inject(AuthService);
 
@@ -38,7 +38,7 @@ export class AvailabilityService {
   switchAvailabilityStatus(status: boolean): Observable<any> {
     return this.http
       .patch<any>(
-        'http://prestoordering.somee.com/api/DeliveryMan/UpdateAvailability',
+        'https://prestoordering.somee.com/api/DeliveryMan/UpdateAvailability',
         status,
         { headers: this.loginInfo.getAuthHeaderDeleviry() }
       )

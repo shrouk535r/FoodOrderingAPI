@@ -24,7 +24,7 @@ export class MostOrdered implements OnInit, OnChanges {
 
   private http = inject(HttpClient);
   private authService = inject(AuthService);
-  private baseUrl = 'http://prestoordering.somee.com/api';
+  private baseUrl = 'https://prestoordering.somee.com/api';
 
   ngOnInit() {
     if (this.restaurantID) {

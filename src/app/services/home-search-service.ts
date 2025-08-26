@@ -6,7 +6,7 @@ import { Observable, forkJoin, of, map, catchError } from 'rxjs';
   providedIn: 'root',
 })
 export class HomeSearchService {
-  private baseUrl = 'http://prestoordering.somee.com/api/Item';
+  private baseUrl = 'https://prestoordering.somee.com/api/Item';
 
   constructor(private http: HttpClient) {}
 
