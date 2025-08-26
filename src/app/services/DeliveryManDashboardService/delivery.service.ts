@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { BehaviorSubject, Observable, forkJoin, of } from 'rxjs';
+import { map, catchError } from 'rxjs/operators';
 import * as signalR from '@microsoft/signalr';
 import {
   DeliveryOrderDTO,
@@ -15,7 +15,7 @@ import { AuthService } from './../auth';
   providedIn: 'root',
 })
 export class DeliveryService {
-  private readonly baseUrl = 'https://prestoordering.somee.com/api';
+  private readonly baseUrl = 'http://prestoordering.somee.com/api';
   private hubConnection!: signalR.HubConnection;
 
   // State management
@@ -41,7 +41,7 @@ export class DeliveryService {
     const token = this.authService.getAuthToken();
 
     this.hubConnection = new signalR.HubConnectionBuilder()
-      .withUrl('https://prestoordering.somee.com/notificationHub', {
+      .withUrl('http://prestoordering.somee.com/notificationHub', {
         accessTokenFactory: () => token || '',
       })
       .build();
@@ -49,7 +49,7 @@ export class DeliveryService {
     this.hubConnection
       .start()
       .then(() => {
-        console.log('SignalR Connected');
+        console.log('SignalR Connected ✅');
 
         this.hubConnection.on(
           'ReceiveNotification',
@@ -84,61 +84,107 @@ export class DeliveryService {
   }
 
   // =========================
-  // 📌 Fetch current order
+  // 📌 Helper method لجلب orders حسب الـ status
   // =========================
-  fetchCurrentOrder(): void {
-    this.loadingSubject.next(true);
+  private fetchOrdersByStatus(
+    statusEnum: number
+  ): Observable<DeliveryOrderDTO[]> {
+    console.log(`🔍 Fetching orders with status: ${statusEnum}`);
 
-    this.http
+    return this.http
       .get<any>(`${this.baseUrl}/Order/PreparingOrdersForDelivary`, {
         headers: this.authService.getAuthHeaderDeleviry(),
+        params: {
+          DeliveringOrderStatus: statusEnum.toString(),
+        },
       })
       .pipe(
         map((response) => {
           const unwrappedData = this.unwrapNetResponse(response);
+          console.log(
+            `📊 API Response for status ${statusEnum}:`,
+            unwrappedData
+          );
           return unwrappedData as DeliveryOrderDTO[];
+        }),
+        catchError((error) => {
+          console.error(
+            `❌ Error fetching orders with status ${statusEnum}:`,
+            error
+          );
+          return of([]);
         })
-      )
-      .subscribe({
-        next: (orders) => {
-          const currentOrder =
-            orders && orders.length > 0
-              ? { ...orders[0], status: OrderStatus.Preparing }
-              : null;
-
-          this.currentOrderSubject.next(currentOrder);
-          this.loadingSubject.next(false);
-        },
-        error: (error) => {
-          console.error('Error fetching current order:', error);
-          this.loadingSubject.next(false);
-          this.addNotification({
-            userId: 'system',
-            message:
-              'Failed to fetch orders. Please check your connection and try again.',
-          });
-        },
-      });
+      );
   }
 
   // =========================
-  // 📌 Fetch completed orders from API (بدل localStorage)
+  // 📌 Fetch current order
+  // =========================
+  fetchCurrentOrder(): void {
+    this.loadingSubject.next(true);
+    console.log('🔄 Fetching current order...');
+
+    const preparingOrders$ = this.fetchOrdersByStatus(2);
+    const outForDeliveryOrders$ = this.fetchOrdersByStatus(3);
+
+    forkJoin([preparingOrders$, outForDeliveryOrders$]).subscribe({
+      next: ([preparingOrders, outForDeliveryOrders]) => {
+        console.log('📋 Preparing orders:', preparingOrders);
+        console.log('🚚 Out for delivery orders:', outForDeliveryOrders);
+
+        let currentOrder: DeliveryOrderDTO | null = null;
+
+        if (outForDeliveryOrders && outForDeliveryOrders.length > 0) {
+          currentOrder = outForDeliveryOrders[0];
+        } else if (preparingOrders && preparingOrders.length > 0) {
+          currentOrder = preparingOrders[0];
+        }
+
+        console.log('🎯 Current order selected:', currentOrder);
+
+        this.currentOrderSubject.next(currentOrder);
+        this.loadingSubject.next(false);
+
+        if (currentOrder) {
+          const statusText = this.getStatusText(currentOrder.status || 2);
+          this.addNotification({
+            userId: this.authService.getUserId() || 'system',
+            message: `📋 Active order found: #${currentOrder.orderNumber} - ${statusText}`,
+          });
+        }
+      },
+      error: (error) => {
+        console.error('❌ Error fetching current order:', error);
+        this.loadingSubject.next(false);
+        this.addNotification({
+          userId: 'system',
+          message:
+            'Failed to fetch orders. Please check your connection and try again.',
+        });
+      },
+    });
+  }
+
+  // =========================
+  // 📌 Fetch completed orders
   // =========================
   fetchCompletedOrders(): void {
-    this.http
-      .get<any>(`${this.baseUrl}/Order/DelivaredOrdersForDelivary`, {
-        headers: this.authService.getAuthHeaderDeleviry(),
-      })
-      .pipe(map((response) => this.unwrapNetResponse(response)))
-      .subscribe({
-        next: (orders: DeliveryOrderDTO[]) => {
-          this.completedOrdersSubject.next(orders || []);
-        },
-        error: (error) => {
-          console.error('❌ Error fetching completed orders:', error);
-          this.completedOrdersSubject.next([]); // fallback empty
-        },
-      });
+    console.log('🔄 Fetching completed orders...');
+
+    this.fetchOrdersByStatus(4).subscribe({
+      next: (orders: DeliveryOrderDTO[]) => {
+        console.log('✅ Completed orders fetched:', orders.length);
+        this.completedOrdersSubject.next(orders || []);
+      },
+      error: (error) => {
+        console.error('❌ Error fetching completed orders:', error);
+        this.completedOrdersSubject.next([]);
+        this.addNotification({
+          userId: 'system',
+          message: 'Failed to fetch completed orders.',
+        });
+      },
+    });
   }
 
   // =========================
@@ -163,9 +209,11 @@ export class DeliveryService {
 
     const request: UpdateOrderStatusRequest = {
       orderID,
-      status,
+      status: Number(status), // تأكد أنه رقم
       deliveryManId: finalDeliveryManId,
     };
+
+    console.log('📤 Final request to backend:', request);
 
     return this.http.patch(
       `${this.baseUrl}/DeliveryMan/UpdateOrderStatus`,
@@ -187,9 +235,12 @@ export class DeliveryService {
       return;
     }
 
-    const nextStatus = this.getNextStatus(
-      currentOrder.status || OrderStatus.Preparing
-    );
+    const currentStatus = Number(currentOrder.status) || 2;
+    const nextStatus = this.getNextStatus(currentStatus);
+
+    console.log('⏭️ Progressing order...');
+    console.log('   Current status:', currentStatus);
+    console.log('   Next status:', nextStatus);
 
     this.loadingSubject.next(true);
 
@@ -199,20 +250,22 @@ export class DeliveryService {
       deliveryManId
     ).subscribe({
       next: (response) => {
-        if (nextStatus === OrderStatus.Delivered) {
+        console.log('✅ Order status updated successfully:', response);
+
+        if (nextStatus === 4) {
           this.currentOrderSubject.next(null);
           this.addNotification({
             userId: this.authService.getUserId() || 'system',
             message: `✅ Order #${currentOrder.orderNumber} delivered successfully!`,
           });
-
-          // ✅ بعد ما يوصل Delivered، هنعمل إعادة تحميل الـ Completed Orders من الـ API
           this.fetchCompletedOrders();
         } else {
-          this.currentOrderSubject.next({
+          const updatedOrder = {
             ...currentOrder,
             status: nextStatus,
-          });
+          };
+          this.currentOrderSubject.next(updatedOrder);
+
           this.addNotification({
             userId: this.authService.getUserId() || 'system',
             message: `📋 Order #${
@@ -269,6 +322,19 @@ export class DeliveryService {
       default:
         return 'Complete';
     }
+  }
+
+  debugFetchOrdersByStatus(status: number): void {
+    console.log(`🔍 Debug: Fetching orders with status: ${status}`);
+    this.fetchOrdersByStatus(status).subscribe({
+      next: (orders) => {
+        console.log(`📊 Orders found for status ${status}:`, orders);
+        console.table(orders);
+      },
+      error: (error) => {
+        console.error(`❌ Error fetching orders for status ${status}:`, error);
+      },
+    });
   }
 
   // =========================

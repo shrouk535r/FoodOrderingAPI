@@ -178,13 +178,13 @@
       </ng-container>
 
       <ng-container matColumnDef="startDate">
-        <th mat-header-cell *matHeaderCellDef scope="col">Start Date</th>
-        <td mat-cell *matCellDef="let d">{{ d.startDate | date }}</td>
+        <th mat-header-cell *matHeaderCellDef scope="col" [hidden]="true">Start Date</th>
+        <td mat-cell *matCellDef="let d" [hidden]="true">{{ d.startDate | date }}</td>
       </ng-container>
 
       <ng-container matColumnDef="endDate">
-        <th mat-header-cell *matHeaderCellDef scope="col">End Date</th>
-        <td mat-cell *matCellDef="let d">{{ d.endDate | date }}</td>
+        <th mat-header-cell *matHeaderCellDef scope="col" [hidden]="true">End Date</th>
+        <td mat-cell *matCellDef="let d" [hidden]="true">{{ d.endDate | date }}</td>
       </ng-container>
 
       <ng-container matColumnDef="actions">
@@ -246,7 +246,7 @@
         </mat-form-field>
       </div>
 
-      <div class="form-row">
+      <!-- <div class="form-row">
         <mat-form-field appearance="outline" class="form-field">
           <mat-label>Start Date</mat-label>
           <input
@@ -260,9 +260,9 @@
           <mat-error *ngIf="discountForm.get('startDate')?.touched && discountForm.get('startDate')?.invalid">
             Start date required
           </mat-error>
-        </mat-form-field>
+        </mat-form-field> -->
 
-        <mat-form-field appearance="outline" class="form-field">
+        <!-- <mat-form-field appearance="outline" class="form-field">
           <mat-label>End Date</mat-label>
           <input
             matInput
@@ -276,7 +276,7 @@
             End date required
           </mat-error>
         </mat-form-field>
-      </div>
+      </div> -->
 
       <div class="form-actions">
         <button mat-raised-button color="primary" type="submit" [disabled]="discountForm.invalid">

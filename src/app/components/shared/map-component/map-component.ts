@@ -45,7 +45,7 @@ export class MapComponent {
           }).addTo(this.map);
 
            const geocoderModule = await import('leaflet-control-geocoder');
-          const geocoder = (L.Control as any).geocoder({
+          const geocoder = new (L.Control as any).Geocoder({
             defaultMarkGeocode: false
           });
 
@@ -163,6 +163,8 @@ try {
       {
         headers: {
           'Accept-Language': 'en',
+          'User-Agent': 'FoodOrderingApp/1.0 (shroukragap762@gmail.com)'
+
         },
       }
     );

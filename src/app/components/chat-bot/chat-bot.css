@@ -710,4 +710,7 @@ body {
   .sidebar {
     width: 100%;
   }
+  .chatbot-Btn {
+    right: 1.5rem;
+  }
 }
