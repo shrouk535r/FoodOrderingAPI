@@ -28,7 +28,7 @@ import { AddressDto } from '../../../../models/DTO.model';
   templateUrl: './delivery-man-register.html',
   styleUrls: ['./delivery-man-register.css'],
 })
-export class DeliveryManRegister implements OnInit, AfterViewInit, OnDestroy {
+export class DeliveryManRegister implements OnInit, OnDestroy {
   registrationForm!: FormGroup;
   showPassword = false;
   selectedLocation: { lat: number; lng: number } | null = null;
@@ -57,65 +57,65 @@ export class DeliveryManRegister implements OnInit, AfterViewInit, OnDestroy {
     this.setupPasswordValidation();
   }
 
-  async ngAfterViewInit() {
-    if (isPlatformBrowser(this.platformId)) {
-      try {
-        this.L = await import('leaflet');
+  // async ngAfterViewInit() {
+  //   if (isPlatformBrowser(this.platformId)) {
+  //     try {
+  //       this.L = await import('leaflet');
 
-        // إصلاح مشكلة الأيقونات
-        delete (this.L.Icon.Default.prototype as any)._getIconUrl;
-        this.L.Icon.Default.mergeOptions({
-          iconRetinaUrl:
-            'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-          iconUrl:
-            'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-          shadowUrl:
-            'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-          iconSize: [25, 41],
-          iconAnchor: [12, 41],
-          popupAnchor: [1, -34],
-          shadowSize: [41, 41],
-        });
+  //       // إصلاح مشكلة الأيقونات
+  //       delete (this.L.Icon.Default.prototype as any)._getIconUrl;
+  //       this.L.Icon.Default.mergeOptions({
+  //         iconRetinaUrl:
+  //           'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  //         iconUrl:
+  //           'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  //         shadowUrl:
+  //           'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  //         iconSize: [25, 41],
+  //         iconAnchor: [12, 41],
+  //         popupAnchor: [1, -34],
+  //         shadowSize: [41, 41],
+  //       });
 
-        // التأكد من وجود العنصر قبل تهيئة الخريطة
-        const mapElement = document.getElementById('map');
-        if (!mapElement) {
-          console.error('Map container element not found');
-          return;
-        }
+  //       // التأكد من وجود العنصر قبل تهيئة الخريطة
+  //       const mapElement = document.getElementById('map');
+  //       if (!mapElement) {
+  //         console.error('Map container element not found');
+  //         return;
+  //       }
 
-        this.map = this.L.map('map').setView([30.0444, 31.2357], 10);
+  //       this.map = this.L.map('map').setView([30.0444, 31.2357], 10);
 
-        this.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '© OpenStreetMap contributors',
-        }).addTo(this.map);
+  //       this.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  //         attribution: '© OpenStreetMap contributors',
+  //       }).addTo(this.map);
 
-        this.isMapInitialized = true;
+  //       this.isMapInitialized = true;
 
-        // محاولة الحصول على الموقع الحالي
-        if (navigator.geolocation) {
-          navigator.geolocation.getCurrentPosition(
-            (position) => {
-              const lat = position.coords.latitude;
-              const lng = position.coords.longitude;
-              this.map.setView([lat, lng], 15);
-              this.setLocationMarker(lat, lng);
-            },
-            (error) => {
-              console.log('Geolocation error:', error);
-            }
-          );
-        }
+  //       // محاولة الحصول على الموقع الحالي
+  //       if (navigator.geolocation) {
+  //         navigator.geolocation.getCurrentPosition(
+  //           (position) => {
+  //             const lat = position.coords.latitude;
+  //             const lng = position.coords.longitude;
+  //             this.map.setView([lat, lng], 15);
+  //             this.setLocationMarker(lat, lng);
+  //           },
+  //           (error) => {
+  //             console.log('Geolocation error:', error);
+  //           }
+  //         );
+  //       }
 
-        // التعامل مع النقر على الخريطة
-        this.map.on('click', (e: any) => {
-          this.setLocationMarker(e.latlng.lat, e.latlng.lng);
-        });
-      } catch (error) {
-        console.error('Error initializing map:', error);
-      }
-    }
-  }
+  //       // التعامل مع النقر على الخريطة
+  //       this.map.on('click', (e: any) => {
+  //         this.setLocationMarker(e.latlng.lat, e.latlng.lng);
+  //       });
+  //     } catch (error) {
+  //       console.error('Error initializing map:', error);
+  //     }
+  //   }
+  // }
 
   ngOnDestroy() {
     if (this.map) {
@@ -148,23 +148,24 @@ export class DeliveryManRegister implements OnInit, AfterViewInit, OnDestroy {
   }
  setAddress(add: AddressDto) {
     this.address = add;
+    this.selectedLocation={lat:add.latitude,lng:add.longitude}
   }
-  setLocationMarker(lat: number, lng: number) {
-    if (!this.L || !this.isMapInitialized) {
-      console.error('Map or Leaflet not initialized');
-      return;
-    }
+  // setLocationMarker(lat: number, lng: number) {
+  //   if (!this.L || !this.isMapInitialized) {
+  //     console.error('Map or Leaflet not initialized');
+  //     return;
+  //   }
 
-    // إزالة الـ marker السابق
-    if (this.marker) {
-      this.map.removeLayer(this.marker);
-    }
+  //   // إزالة الـ marker السابق
+  //   if (this.marker) {
+  //     this.map.removeLayer(this.marker);
+  //   }
 
-    // إنشاء marker جديد
-    this.marker = this.L.marker([lat, lng]).addTo(this.map);
+  //   // إنشاء marker جديد
+  //   this.marker = this.L.marker([lat, lng]).addTo(this.map);
 
-    this.selectedLocation = { lat, lng };
-  }
+  //   this.selectedLocation = { lat, lng };
+  // }
 
   togglePasswordVisibility() {
     this.showPassword = !this.showPassword;
