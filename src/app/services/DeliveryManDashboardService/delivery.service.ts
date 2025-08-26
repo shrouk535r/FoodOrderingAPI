@@ -15,7 +15,7 @@ import { AuthService } from './../auth';
   providedIn: 'root',
 })
 export class DeliveryService {
-  private readonly baseUrl = 'http://prestoordering.somee.com/api';
+  private readonly baseUrl = 'https://prestoordering.somee.com/api';
   private hubConnection!: signalR.HubConnection;
 
   // State management
@@ -41,7 +41,7 @@ export class DeliveryService {
     const token = this.authService.getAuthToken();
 
     this.hubConnection = new signalR.HubConnectionBuilder()
-      .withUrl('http://prestoordering.somee.com/notificationHub', {
+      .withUrl('https://prestoordering.somee.com/notificationHub', {
         accessTokenFactory: () => token || '',
       })
       .build();

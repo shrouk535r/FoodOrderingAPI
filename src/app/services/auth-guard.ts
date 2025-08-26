@@ -9,7 +9,7 @@ import { HttpClient } from '@angular/common/http';
   providedIn: 'root',
 })
 export class AuthGuard implements CanActivate {
-  private baseUrl = 'http://prestoordering.somee.com/api';
+  private baseUrl = 'https://prestoordering.somee.com/api';
 
   constructor(
     private auth: AuthService,

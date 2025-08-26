@@ -18,9 +18,9 @@ export interface Review {
   providedIn: 'root'
 })
 export class ListOfResturant {
-  private apiUrl = 'http://prestoordering.somee.com/api/Restaurant/GetRestaurants';
-  private itemsApiUrl = 'http://prestoordering.somee.com/api/Item/items/byrestaurantname';
-  private reviewsApiUrl = 'http://prestoordering.somee.com/api/Review';
+  private apiUrl = 'https://prestoordering.somee.com/api/Restaurant/GetRestaurants';
+  private itemsApiUrl = 'https://prestoordering.somee.com/api/Item/items/byrestaurantname';
+  private reviewsApiUrl = 'https://prestoordering.somee.com/api/Review';
 
   constructor(private http: HttpClient) {}
 
