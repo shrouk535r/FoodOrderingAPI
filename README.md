@@ -55,7 +55,7 @@ ng serve
 
 ## 🔗 Links
 
-- **Live Demo:** [Presto](https://prestoordering.netlify.app/)
+- **Live Demo:** [Presto](https://food-ordering-api-one.vercel.app/home)
 
 ## 🎓 Project Information
 
